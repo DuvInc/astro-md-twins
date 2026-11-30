@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 
-import { agents, markdownPolicy, site } from '../site.config';
+import { agents, site } from '../site.config';
 
 /**
  * robots.txt, doing two jobs.
@@ -14,10 +14,6 @@ import { agents, markdownPolicy, site } from '../site.config';
  *    building it. The right tool is the canonical link on the copy, which
  *    worker/index.ts sets as a header and every `.md` file carries in its
  *    front matter. A crawler that reads the Markdown then credits the page.
- *
- *    Set `markdownPolicy: 'noindex'` in src/site.config.ts if you would rather
- *    keep the Markdown out of search results entirely; the trade-off is in
- *    that file.
  *
  * 2. Say out loud what the content may be used for, with Cloudflare's Content
  *    Signals. Not a standard yet, unambiguous, and one line.
@@ -57,9 +53,7 @@ export const GET: APIRoute = () => {
     `#   ${url('/llms.txt')}       an index of every page, linking to its Markdown`,
     `#   ${url('/llms-full.txt')}  every page in one file`,
     '#   append .md to any page URL, or send Accept: text/markdown, for that page as Markdown',
-    ...(markdownPolicy === 'canonical'
-      ? ['#   the Markdown declares the HTML page as its canonical, so it is a copy, not a rival']
-      : ['#   the Markdown is served with X-Robots-Tag: noindex and is not for search indexes']),
+    '#   the Markdown declares the HTML page as its canonical, so it is a copy, not a rival',
     '',
   ];
 

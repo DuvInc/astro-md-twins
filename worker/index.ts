@@ -1,4 +1,4 @@
-import { gone, markdownPolicy, moved } from '../src/site.config';
+import { gone, moved } from '../src/site.config';
 import { lifecycleFor } from '../src/lib/lifecycle';
 import {
   isDocument,
@@ -98,16 +98,11 @@ function annotate(
   if (asMarkdown) {
     headers.set('Content-Type', 'text/markdown; charset=utf-8');
 
-    if (markdownPolicy === 'canonical') {
-      /* The copy names the original. This is what lets a search crawler read
-         the Markdown without counting it against the page. */
-      headers.append('Link', `<${absolute(pagePath)}>; rel="canonical"`);
-    } else {
-      /* The other defensible policy: keep the Markdown out of search indexes
-         entirely. Safer against duplicate content, worse for AI search, since
-         an engine told not to index a URL may also decline to retrieve it. */
-      headers.set('X-Robots-Tag', 'noindex');
-    }
+    /* The copy names the original, so a search crawler credits the page
+       instead of counting the Markdown as a rival. Never add a `noindex`
+       here: it contradicts the canonical (Google asks you not to combine
+       them) and tells every reader the twin is not meant to be read. */
+    headers.append('Link', `<${absolute(pagePath)}>; rel="canonical"`);
   }
 
   /*

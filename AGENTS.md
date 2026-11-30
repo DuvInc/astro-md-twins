@@ -29,7 +29,7 @@ to break.
 
 | Path | What it is |
 | --- | --- |
-| `src/site.config.ts` | identity, origin, agent policy, and `markdownPolicy` |
+| `src/site.config.ts` | identity, origin and agent policy |
 | `src/content/pages/*.md` | the static pages. **Markdown is the source; the HTML is rendered from it** |
 | `src/content/blog/*.md` | the posts, same rule |
 | `src/lib/markdown.ts` | the bytes a twin is made of: front matter plus the authored body |
@@ -113,21 +113,13 @@ curl -sI -H 'Accept: text/markdown' http://localhost:8787/about | grep -iE 'cont
 curl -sI http://localhost:8787/about.md | grep -iE 'content-type|link'
 ```
 
-## The two Markdown policies
+## Canonical, never noindex
 
-`markdownPolicy` in `src/site.config.ts`:
-
-- **`canonical`** (default): the twin declares the HTML page as the original.
-  Crawlers may read it, and credit the page. This is what you want if you want
-  AI search to quote you.
-- **`noindex`**: the twin is served with `X-Robots-Tag: noindex`. Safer against
-  duplicate content, and worse for AI search, because an engine told not to
-  index a URL may also decline to retrieve it.
-
-Choose `noindex` when you cannot set response headers on your host, because
-then the canonical exists only in front matter, which search crawlers do not
-read. Say which you chose in the README of a fork; it changes what the site is
-for.
+A twin carries one statement about itself: `Link: <page>; rel="canonical"`
+(set by the Worker) and `canonical:` in its front matter. Search engines then
+show the page, and AI crawlers still read the twin. Do not add
+`X-Robots-Tag: noindex` or `Disallow: /*.md$`: the first contradicts the
+canonical, both hide the twin from the readers it exists for.
 
 ## Checklists
 

@@ -82,24 +82,6 @@ export const agents = {
 } as const;
 
 /**
- * What a Markdown response says about itself.
- *
- * `canonical` is the default and the one this repository argues for: the
- * Markdown declares the HTML page as the original, so a search crawler that
- * reads it credits the page instead of treating it as a competing duplicate.
- *
- * `noindex` is the other defensible answer: an `X-Robots-Tag: noindex` on the
- * Markdown keeps it out of search results entirely. It is the safer choice if
- * you cannot verify that the canonical is being honoured, and the worse one if
- * you want AI search to quote the Markdown, because a page an engine is told
- * not to index is a page it may also decline to retrieve.
- *
- * Both are set by the Worker. Without the Worker, only the front-matter
- * `canonical:` key inside the file survives; see AGENTS.md.
- */
-export const markdownPolicy: 'canonical' | 'noindex' = 'canonical';
-
-/**
  * Pages that moved, and pages withdrawn on purpose. Both empty here.
  *
  * The Worker runs first for every document, `.md` twins included, so a page
