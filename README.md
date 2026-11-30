@@ -211,9 +211,9 @@ negotiation and the canonical header.
    resolves the conflict, and not always in your favour.
 4. **Do not add `Disallow: /*.md$`.** It is the usual fix for duplicate
    content. It also blocks the crawlers this template is built for. Use the
-   canonical instead. If your host cannot set headers, set
-   `markdownPolicy: 'noindex'` in `src/site.config.ts` and read the trade-off
-   documented there.
+   canonical instead, and only the canonical: a `noindex` next to it
+   contradicts it (Google asks you not to combine the two) and tells every
+   reader the twin is not meant to be read.
 
 ## Details that bite
 
@@ -342,9 +342,10 @@ or your own nginx. You keep the twins, `llms.txt`, `llms-full.txt`,
 | `Vary: Accept` | yes | not needed |
 | `Content-Type: text/markdown` | set by the Worker | set by the host |
 
-Netlify reads `public/_headers`, so it can set most of this itself. If your
-host cannot set headers on `.md` files, set `markdownPolicy: 'noindex'` in
-`src/site.config.ts`.
+Netlify reads `public/_headers`, so it can set most of this itself. On a host
+that cannot set headers on `.md` files, the canonical lives only in the front
+matter: still never reach for `noindex`, which would hide the twins from the
+AI crawlers they are for.
 
 ## Measure your own site
 

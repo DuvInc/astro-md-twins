@@ -4,6 +4,8 @@
 
 Brought up to what runs in production, still generic.
 
+- **Canonical only**: `markdownPolicy` and its `noindex` option are gone. A
+  twin carries `rel="canonical"` to its page and nothing that contradicts it.
 - **Twins**: front matter `language:` (from `site.language`, also `<html lang>`).
   Root-relative links in a twin become absolute in `toMarkdown`.
 - **Worker**: optional `moved` (301, `.md` kept) and `gone` (410, checked before

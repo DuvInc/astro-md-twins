@@ -16,10 +16,10 @@
 #
 #   - The `Link: <page>; rel="canonical"` header on Markdown responses is set
 #     by worker/index.ts. Without the Worker, the canonical survives only in
-#     the file's own front matter, which a search crawler does not read. If you
-#     serve twins from a host that cannot set per-file headers, set
-#     `markdownPolicy: 'noindex'` in src/site.config.ts and add a
-#     `Disallow: /*.md$` for search crawlers instead.
+#     the file's own front matter, which a search crawler does not read. Do
+#     not swap it for `noindex` or `Disallow: /*.md$`: both hide the twin from
+#     the AI crawlers it exists for. Serve the twins from a host that can set
+#     the header instead.
 
 /*
   Strict-Transport-Security: max-age=31536000

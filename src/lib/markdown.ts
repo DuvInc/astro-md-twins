@@ -1,6 +1,6 @@
 import type { CollectionEntry } from 'astro:content';
 
-import { markdownPolicy, site } from '../site.config';
+import { site } from '../site.config';
 import { absoluteLinks } from './links';
 
 /**
@@ -60,7 +60,6 @@ export function toMarkdown(source: TwinSource): string {
     ...(source.author ? [`author: ${quote(source.author)}`] : []),
     ...(source.date ? [`date: ${iso(source.date)}`] : []),
     ...(source.updated ? [`updated: ${iso(source.updated)}`] : []),
-    ...(markdownPolicy === 'noindex' ? ['robots: noindex'] : []),
     '---',
     '',
     '',
