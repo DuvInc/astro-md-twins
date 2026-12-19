@@ -13,11 +13,15 @@
      *
      * The alternative, `assets_navigation_prefer_asset`, serves the file and
      * never calls the Worker, which is faster and cannot negotiate anything.
-     * The cost here is one Worker invocation per document; the `not_found`
-     * handling and every fingerprinted asset still short-circuit in
-     * `isDocument`.
+     * The cost here is one Worker invocation per document.
+     *
+     * Everything except the assets, rather than a list of pages: a page missing
+     * from a list loses its headers and nothing reports it, while a forgotten
+     * asset folder only costs invocations. Requests for the paths below are
+     * free. Add your own asset folders. `robots.txt` has to reach the Worker.
      */
-    "run_worker_first": true,
+    "run_worker_first": ["/*", "!/_astro/*", "!/favicon.svg"],
+    "html_handling": "drop-trailing-slash",
     "not_found_handling": "404-page"
   },
 

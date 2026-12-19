@@ -35,7 +35,7 @@ to break.
 | `src/lib/markdown.ts` | the bytes a twin is made of: front matter plus the authored body |
 | `src/lib/pages.ts` | every page resolved once; routes, feeds and tests all read it |
 | `src/lib/negotiation.ts` | the `Accept` rules, importable without a runtime so they are testable |
-| `src/lib/lifecycle.ts`, `links.ts`, `jsonld.ts` | moved/gone rules, root-relative to absolute links, the optional JSON-LD node. Same rule: no imports, so `test/` runs them |
+| `src/lib/lifecycle.ts`, `links.ts`, `jsonld.ts`, `indexing.ts` | moved/gone rules, root-relative to absolute links, the optional JSON-LD node, the indexable hosts. Same rule: no imports, so `test/` runs them |
 | `recipes/html-twins/` | opt-in, not built: twins for pages with no Markdown source. Excluded from `tsconfig.json` |
 | `src/pages/[...slug].md.ts` | the twins, one static file per page |
 | `src/pages/llms.txt.ts`, `llms-full.txt.ts`, `robots.txt.ts`, `sitemap.xml.ts` | the machine surfaces |
@@ -55,8 +55,12 @@ npm run worker:dev     # wrangler dev, the only way to exercise negotiation loca
 npm run deploy         # build and publish to Cloudflare Workers
 ```
 
-Node 22.18 or newer: the tests import `src/lib/negotiation.ts` directly and
-rely on Node stripping the types, which is unflagged from 22.18.
+Node 22.23.4 or newer, which is what Astro asks for. The tests import the
+TypeScript files directly and rely on Node stripping the types, so the Worker and
+what it imports name their files with `.ts`.
+
+`package.json` accepts any Astro 7 from 7.4.13 and the lockfile holds the current
+release. The range is for hosts that build with their own copy of Astro.
 
 ## The model, in five rules
 
@@ -103,8 +107,9 @@ you.
 | `Content-Type: text/markdown; charset=utf-8` | the route, `public/_headers`, the Worker | browsers download the file, some agents skip it |
 | No `.md` in `sitemap.xml` | `src/pages/sitemap.xml.ts` | the sitemap asks for indexing while the canonical says do not |
 
-`scripts/check-twins.mjs` enforces the first and last at build time. The two
-header rules need the Worker running:
+`scripts/check-twins.mjs` enforces the first and last at build time, and
+`test/worker.test.mjs` runs the Worker against a fake asset layer. To see the real
+headers, run the Worker:
 
 ```bash
 npm run build && npm run worker:dev

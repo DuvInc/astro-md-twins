@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- **Astro 7.5.2** in the lockfile. `package.json` accepts 7.4.13 and later 7.x.
+  Node 22.23.4 or newer, as Astro asks.
+- **robots.txt**: `Content-Signal` only when a use is refused. All `yes` changed
+  nothing for crawlers and cost 8 points of Lighthouse SEO score.
+- **Worker**: `Link` headers use `site.url`, not the request's host. Markdown
+  answers carry `Access-Control-Allow-Origin: *`. A trailing slash is a 301.
+  `site.indexableHosts` keeps preview hosts out of search. Assets no longer
+  invoke the Worker. First tests of the Worker itself.
+- **Pages**: `max-image-preview:large`.
+- **README**: Atelier201 as a hosting option, and no more mention of a Markdown
+  policy that was already removed.
+
+## Before December 2026
+
 Brought up to what runs in production, still generic.
 
 - **Canonical only**: `markdownPolicy` and its `noindex` option are gone. A

@@ -6,10 +6,8 @@ A small fix is always welcome; a large one is worth agreeing on first.
 
 ## Getting set up
 
-Node 22.18 or newer. Astro asks only for 22.12, but the tests import
-`src/lib/negotiation.ts` directly and rely on Node stripping the types, which is
-unflagged from 22.18. `.nvmrc` pins the major, so `nvm use` gets you the version
-CI runs.
+Node 22.23.4 or newer, which is what Astro asks for. `.nvmrc` pins the major, so
+`nvm use` gets you the version CI runs.
 
 ```bash
 npm install

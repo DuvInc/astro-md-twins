@@ -1,18 +1,19 @@
-import { gone, moved } from '../src/site.config';
-import { lifecycleFor } from '../src/lib/lifecycle';
+import { gone, moved, site } from '../src/site.config.ts';
+import { DISALLOW_ALL, isIndexableHost, withNoindex } from '../src/lib/indexing.ts';
+import { lifecycleFor } from '../src/lib/lifecycle.ts';
 import {
   isDocument,
   markdownPathFor,
   pagePathFor,
   prefersMarkdown,
-} from '../src/lib/negotiation';
+} from '../src/lib/negotiation.ts';
 
 /**
  * The edge Worker in front of the static build. Optional, and small on purpose.
  *
  * The site is a static build and stays one: every byte served comes out of
  * `dist` through the ASSETS binding, including every Markdown twin, which was
- * written to disk at build time. What this adds is the four things a file on
+ * written to disk at build time. What this adds is the five things a file on
  * disk cannot do:
  *
  *   1. CONTENT NEGOTIATION. `Accept: text/markdown` on an ordinary page URL
@@ -35,6 +36,11 @@ import {
  *   4. DISCOVERY HEADERS. A page announces its Markdown twin and the site's
  *      llms.txt in `Link` headers, so a client that issues a HEAD finds both
  *      without parsing HTML.
+ *
+ *   5. PREVIEWS STAY OUT OF SEARCH. A preview host serves the same build, with
+ *      the same `Allow: /`. Name the real hosts in `indexableHosts`
+ *      (site.config.ts) and every other host closes its robots.txt and answers
+ *      `noindex`.
  *
  * Deleting this Worker is supported: drop `main` and `assets.binding` from
  * wrangler.jsonc and the site serves as pure static assets. You keep the `.md`
@@ -76,6 +82,19 @@ const AI_CRAWLERS =
  */
 
 /**
+ * The same request for another file: its method and its cache headers come along, so a HEAD and a
+ * 304 work. The path is set, not resolved: `//host/page` resolved as a URL would leave the site.
+ */
+function forFile(request: Request, path: string): Request {
+  const url = new URL(request.url);
+  url.pathname = path;
+  return new Request(url, request);
+}
+
+/** A file, or a 304, which must carry the headers of the answer it stands for. */
+const found = (response: Response) => response.ok || response.status === 304;
+
+/**
  * Re-emit a response with the discovery headers attached.
  *
  * A response from the ASSETS binding has immutable headers, so it is rebuilt
@@ -84,10 +103,14 @@ const AI_CRAWLERS =
  */
 function annotate(
   response: Response,
-  { origin, pagePath, asMarkdown }: { origin: string; pagePath: string; asMarkdown: boolean },
+  { pagePath, asMarkdown }: { pagePath: string; asMarkdown: boolean },
 ): Response {
   const headers = new Headers(response.headers);
-  const absolute = (path: string) => new URL(path, origin).href;
+  /* The site's own origin, never the request's. The HTML canonical and the
+     twin's front matter both name `site.url`, so a header built from the
+     request would make a preview host declare itself the original. Joined as
+     text: resolving `//host/page` as a URL would name another site. */
+  const absolute = (path: string) => new URL(site.url).origin + path;
 
   headers.append('Link', `<${absolute(LLMS_TXT)}>; rel="llms-txt"`);
   headers.append(
@@ -97,6 +120,8 @@ function annotate(
 
   if (asMarkdown) {
     headers.set('Content-Type', 'text/markdown; charset=utf-8');
+    /* Public text, so an agent running in a browser may read it too. */
+    headers.set('Access-Control-Allow-Origin', '*');
 
     /* The copy names the original, so a search crawler credits the page
        instead of counting the Markdown as a rival. Never add a `noindex`
@@ -123,66 +148,88 @@ function annotate(
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    const path = url.pathname;
-
-    const agent = request.headers.get('user-agent') ?? '';
-    const crawler = agent.match(AI_CRAWLERS)?.[1];
-    if (crawler) {
-      /* `kind` is the field worth having: it is what turns "GPTBot came by
-         200 times" into "GPTBot took the Markdown 4 times out of 10", which is
-         the only number that tells you whether any of this is working. */
-      console.log(
-        JSON.stringify({
-          event: 'ai-crawler',
-          crawler,
-          path,
-          kind: path.endsWith('.md') ? 'markdown' : isDocument(path) ? 'page' : 'asset',
-        }),
-      );
-    }
-
-    if (!isDocument(path)) return env.ASSETS.fetch(request);
-
-    /* Before the twin gets a canonical: a withdrawn page's twin must say Gone,
-       not claim a canonical for a URL that no longer exists. */
-    const lifecycle = lifecycleFor(path, moved, gone);
-    if (lifecycle?.status === 410) {
-      return new Response('410 Gone. This page has been withdrawn on purpose.\n', {
-        status: 410,
-        headers: {
-          'Content-Type': 'text/plain; charset=utf-8',
-          /* Crawlers stop asking, but restoring the URL stays quick to land. */
-          'Cache-Control': 'public, max-age=3600',
-        },
+    if (isIndexableHost(url.hostname, site.indexableHosts)) return route(request, env);
+    if (url.pathname === '/robots.txt') {
+      return new Response(DISALLOW_ALL, {
+        headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow' },
       });
     }
-    if (lifecycle?.status === 301) {
-      return new Response(null, {
-        status: 301,
-        headers: { Location: lifecycle.location + url.search, 'Cache-Control': 'public, max-age=3600' },
-      });
-    }
-
-    /* The `.md` URL, which is the path crawlers use. */
-    if (path.endsWith('.md')) {
-      const response = await env.ASSETS.fetch(request);
-      if (!response.ok) return response;
-      return annotate(response, { origin: url.origin, pagePath: pagePathFor(path), asMarkdown: true });
-    }
-
-    /* The negotiated page URL, which is the path coding agents use. */
-    if (prefersMarkdown(request.headers.get('accept'))) {
-      const markdown = await env.ASSETS.fetch(new URL(markdownPathFor(path), url.origin));
-      /* A page with no twin falls through to HTML rather than answering 404 to
-         a request the site can satisfy in the other format. */
-      if (markdown.ok) {
-        return annotate(markdown, { origin: url.origin, pagePath: path, asMarkdown: true });
-      }
-    }
-
-    const response = await env.ASSETS.fetch(request);
-    /* Only a page that exists has a twin to advertise. */
-    if (response.status !== 200) return response;
-    return annotate(response, { origin: url.origin, pagePath: path, asMarkdown: false });
+    return withNoindex(await route(request, env));
   },
 };
+
+async function route(request: Request, env: Env): Promise<Response> {
+  const url = new URL(request.url);
+  const path = url.pathname;
+
+  const agent = request.headers.get('user-agent') ?? '';
+  const crawler = agent.match(AI_CRAWLERS)?.[1];
+  if (crawler) {
+    /* `kind` is the field worth having: it is what turns "GPTBot came by
+       200 times" into "GPTBot took the Markdown 4 times out of 10", which is
+       the only number that tells you whether any of this is working. */
+    console.log(
+      JSON.stringify({
+        event: 'ai-crawler',
+        crawler,
+        path,
+        kind: path.endsWith('.md') ? 'markdown' : isDocument(path) ? 'page' : 'asset',
+      }),
+    );
+  }
+
+  if (!isDocument(path)) return env.ASSETS.fetch(request);
+
+  /* One URL per page. The asset layer would answer `/about/` with a 307, a
+     temporary redirect, and the negotiated branch below would answer it with
+     a 200. The origin is prepended as text: resolving `//host/` as a URL
+     would redirect off the site. */
+  if (path !== '/' && path.endsWith('/')) {
+    return new Response(null, {
+      status: 301,
+      headers: { Location: `${url.origin}${path.replace(/\/+$/, '') || '/'}${url.search}` },
+    });
+  }
+
+  /* Before the twin gets a canonical: a withdrawn page's twin must say Gone,
+     not claim a canonical for a URL that no longer exists. */
+  const lifecycle = lifecycleFor(path, moved, gone);
+  if (lifecycle?.status === 410) {
+    return new Response('410 Gone. This page has been withdrawn on purpose.\n', {
+      status: 410,
+      headers: {
+        'Content-Type': 'text/plain; charset=utf-8',
+        /* Crawlers stop asking, but restoring the URL stays quick to land. */
+        'Cache-Control': 'public, max-age=3600',
+      },
+    });
+  }
+  if (lifecycle?.status === 301) {
+    return new Response(null, {
+      status: 301,
+      headers: { Location: lifecycle.location + url.search, 'Cache-Control': 'public, max-age=3600' },
+    });
+  }
+
+  /* The `.md` URL, which is the path crawlers use. */
+  if (path.endsWith('.md')) {
+    const response = await env.ASSETS.fetch(request);
+    if (!found(response)) return response;
+    return annotate(response, { pagePath: pagePathFor(path), asMarkdown: true });
+  }
+
+  /* The negotiated page URL, which is the path coding agents use. */
+  if (prefersMarkdown(request.headers.get('accept'))) {
+    const markdown = await env.ASSETS.fetch(forFile(request, markdownPathFor(path)));
+    /* A page with no twin falls through to HTML rather than answering 404 to
+       a request the site can satisfy in the other format. */
+    if (found(markdown)) {
+      return annotate(markdown, { pagePath: path, asMarkdown: true });
+    }
+  }
+
+  const response = await env.ASSETS.fetch(request);
+  /* Only a page that exists has a twin to advertise. */
+  if (!found(response)) return response;
+  return annotate(response, { pagePath: path, asMarkdown: false });
+}

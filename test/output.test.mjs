@@ -12,6 +12,7 @@ import path from 'node:path';
 import test from 'node:test';
 
 import { absoluteLinks } from '../src/lib/links.ts';
+import { site } from '../src/site.config.ts';
 
 const root = path.resolve(import.meta.dirname, '..');
 const dist = path.join(root, 'dist');
@@ -39,7 +40,7 @@ test('the twin carries the source file, not a rendering of it', options, () => {
   /* The body after the front matter must be the authored Markdown, character
      for character, except that root-relative links are absolute. This is the assertion that fails the day someone swaps the
      pipeline for an HTML-to-Markdown converter. */
-  const body = absoluteLinks(source.slice(source.indexOf('\n---', 4) + 4).trim(), 'https://example.com');
+  const body = absoluteLinks(source.slice(source.indexOf('\n---', 4) + 4).trim(), site.url);
   const twinBody = twin.slice(twin.indexOf('\n---', 4) + 4).trim();
   assert.equal(twinBody, body);
 
@@ -50,13 +51,13 @@ test('the twin carries the source file, not a rendering of it', options, () => {
 
 test('the twin names the page as its canonical', options, () => {
   const twin = read('about.md');
-  assert.match(twin, /^canonical: https:\/\/example\.com\/about$/m);
+  assert.ok(twin.includes(`\ncanonical: ${new URL('/about', site.url).href}\n`));
 });
 
 test('llms.txt links Markdown, not HTML', options, () => {
   const llms = read('llms.txt');
   assert.match(llms, /\/about\.md\)/);
-  assert.doesNotMatch(llms, /\]\(https:\/\/example\.com\/about\)/);
+  assert.ok(!llms.includes(`](${new URL('/about', site.url).href})`));
 });
 
 test('robots.txt allows the twins and publishes the machine surfaces', options, () => {
@@ -64,5 +65,6 @@ test('robots.txt allows the twins and publishes the machine surfaces', options, 
   assert.match(robots, /^Allow: \/$/m);
   assert.doesNotMatch(robots, /Disallow: .*\.md/);
   assert.match(robots, /llms\.txt/);
-  assert.match(robots, /Content-Signal:/);
+  /* Nothing is refused by default, so nothing is declared. */
+  assert.doesNotMatch(robots, /^Content-Signal:/m);
 });
