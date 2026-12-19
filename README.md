@@ -23,6 +23,9 @@ curl https://your-site/about.md                          # the Markdown file
 curl -H "Accept: text/markdown" https://your-site/about  # the same bytes
 ```
 
+Starting a website from zero rather than adding twins to one? Use
+[astro-website-starter](https://github.com/DuvInc/astro-website-starter).
+
 The demo site documents the technique. Add `.md` to any page to read it as a
 crawler does.
 
@@ -403,11 +406,7 @@ MIT. See [LICENSE](./LICENSE), [CONTRIBUTING.md](./CONTRIBUTING.md) and
 [SECURITY.md](./SECURITY.md).
 
 [AGENTS.md](./AGENTS.md) is the manual for an AI agent working in this
-repository. `CLAUDE.md` is a symlink to it.
-
-If you run Astro sites for clients and would rather not host them yourself, I
-also build [Atelier201](https://atelier201.com): managed Astro sites that their
-owners edit in a form or by asking an assistant.
+repository.
 
 ## Sources
 
@@ -417,3 +416,16 @@ owners edit in a form or by asking an assistant.
 - [RFC 7763](https://www.rfc-editor.org/rfc/rfc7763). The `text/markdown` media type.
 - [Markdown for Agents](https://developers.cloudflare.com/fundamentals/reference/markdown-for-agents/), Cloudflare docs, and [Markdown for agents](https://docs.readthedocs.com/platform/latest/reference/markdown-for-agents.html), Read the Docs. Two production implementations.
 - My own figures come from the crawl log of `ai-glot.com/docs`, collected daily from Cloudflare's verified-bot data.
+
+<!-- products:start -->
+## From the same maker
+
+I also make these products. They are paid, and nothing in this repository needs them.
+
+| | | |
+| :--- | :--- | :--- |
+| <img src="docs/products/crawl82.svg" width="28" height="28" alt=""> | [Crawl82](https://crawl82.com) | SEO and AI search for your coding agent: site audits, Search Console, live results. |
+| <img src="docs/products/atelier201.svg" width="28" height="28" alt=""> | [Atelier201](https://atelier201.com) | Hosts Astro sites. Their owners edit them on the page or by asking an assistant. |
+| <img src="docs/products/lookio.svg" width="28" height="28" alt=""> | [Lookio](https://lookio.app) | Answers questions from your documents, with the source: widget, API and MCP. |
+| <img src="docs/products/ai-glot.svg" width="28" height="28" alt=""> | [AI Glot](https://ai-glot.com) | Translates whole files and keeps their structure: JSON, CSV, Markdown, subtitles. |
+<!-- products:end -->
