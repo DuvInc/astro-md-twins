@@ -15,25 +15,33 @@ import { agents, site } from '../site.config';
  *    worker/index.ts sets as a header and every `.md` file carries in its
  *    front matter. A crawler that reads the Markdown then credits the page.
  *
- * 2. Say out loud what the content may be used for, with Cloudflare's Content
- *    Signals. Not a standard yet, unambiguous, and one line.
+ * 2. Say what the content may not be used for, with Cloudflare's Content
+ *    Signals, when the site refuses something. A line that says `yes` to every
+ *    use states what crawlers already assume, and Lighthouse reports the
+ *    directive as an error (SEO score 92 instead of 100), so it is left out.
  */
 export const GET: APIRoute = () => {
-  const signals = Object.entries(agents.contentSignals)
-    .map(([name, value]) => `${name}=${value}`)
-    .join(', ');
+  const entries = Object.entries(agents.contentSignals);
+  const restricts = entries.some(([, value]) => value === 'no');
+  const signals = restricts
+    ? [`Content-Signal: ${entries.map(([name, value]) => `${name}=${value}`).join(', ')}`]
+    : [];
   const url = (path: string) => new URL(path, site.url).href;
 
   const lines = [
-    '# Content-Signal declares how this content may be used.',
-    '#   search:   build a search index, show links and snippets',
-    '#   ai-input: use as grounding for a generated answer',
-    '#   ai-train: use to train or fine-tune a model',
-    '',
+    ...(restricts
+      ? [
+          '# Content-Signal declares how this content may be used.',
+          '#   search:   build a search index, show links and snippets',
+          '#   ai-input: use as grounding for a generated answer',
+          '#   ai-train: use to train or fine-tune a model',
+          '',
+        ]
+      : []),
     'User-agent: *',
     /* Inside the group, not above it: a directive before any User-agent line
        belongs to no group and is skipped by conforming parsers. */
-    `Content-Signal: ${signals}`,
+    ...signals,
     'Allow: /',
     '',
     '# Named explicitly rather than left to the wildcard above: several of these',
@@ -44,7 +52,7 @@ export const GET: APIRoute = () => {
        these crawlers see no statement about use at all. One group with several
        User-agent lines is valid and says it once. */
     ...agents.crawlers.map(crawler => `User-agent: ${crawler}`),
-    `Content-Signal: ${signals}`,
+    ...signals,
     'Allow: /',
     '',
     `Sitemap: ${url('/sitemap.xml')}`,

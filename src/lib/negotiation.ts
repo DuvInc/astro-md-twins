@@ -19,7 +19,7 @@ export function quality(accept: string, type: string): number {
   for (const entry of accept.split(',')) {
     const [media, ...parameters] = entry.split(';');
     if (media.trim().toLowerCase() !== type) continue;
-    const q = parameters.map(p => p.trim()).find(p => p.startsWith('q='));
+    const q = parameters.map(p => p.trim().toLowerCase()).find(p => p.startsWith('q='));
     if (!q) return 1;
     const value = Number.parseFloat(q.slice(2));
     return Number.isFinite(value) ? value : 0;

@@ -149,7 +149,7 @@ headers are lost.
 
 ```
 src/
-  site.config.ts        name, origin, crawler policy, Markdown policy
+  site.config.ts        name, origin, crawler policy, moved and gone pages
   content/pages/*.md    the home and about pages
   content/blog/*.md     the posts
   lib/markdown.ts       builds a twin: front matter plus the authored body
@@ -158,6 +158,7 @@ src/
   lib/lifecycle.ts      the moved and gone rules, same reason
   lib/links.ts          root-relative links to absolute, same reason
   lib/jsonld.ts         the optional JSON-LD node
+  lib/indexing.ts       which hosts search engines may index
   pages/[...slug].md.ts builds one .md file per page
   pages/llms.txt.ts     an index for agents, linking to .md
   pages/llms-full.txt.ts  every page in one response
@@ -238,13 +239,22 @@ negotiation and the canonical header.
 - **`language:` in the front matter.** The HTML page says `<html lang>`. A file
   fetched on its own can only say it here. Set `site.language`; the build check
   fails if the two disagree.
-- **robots.txt names each AI crawler and repeats the signal.** A crawler that
-  matches its own group reads only that group and never falls back to `*`
-  (RFC 9309). A `Content-Signal` only in the `*` group is therefore invisible to
-  exactly the crawlers it is meant for. The generated file puts the signal in
-  the wildcard group and in one shared group listing every named crawler. A
-  directive above the first `User-agent` belongs to no group. The policy is the
-  `agents.contentSignals` object in `src/site.config.ts`, one line to change.
+- **robots.txt says `Content-Signal` only when you refuse something.** A line
+  that answers `yes` to every use tells crawlers what they already assume, and
+  Lighthouse reports it as an error: the SEO score drops from 100 to 92. Set a
+  use to `no` in `agents.contentSignals` (`src/site.config.ts`) and the line
+  appears, in the `*` group and in the group of named crawlers. It has to be in
+  both: a crawler that matches its own group never reads `*` (RFC 9309).
+- **The headers name your site, not the host that answered.** A preview URL
+  serves the same build. A canonical built from the request would make each
+  preview claim to be the original, so the Worker reads `site.url`.
+- **Preview hosts are open to crawlers until you say otherwise.** They serve the
+  same `Allow: /`. List your real hosts in `site.indexableHosts` and every other
+  host closes its robots.txt and answers `noindex`.
+- **`/about/` is a 301 to `/about`.** The asset layer answers with a 307, which
+  is temporary, so search engines keep the old URL.
+- **`run_worker_first` excludes the assets.** With `true`, every script and
+  stylesheet costs a Worker invocation.
 
 ## Moved and withdrawn pages
 
@@ -330,6 +340,19 @@ npm run deploy      # builds, then wrangler deploy
 the discovery headers. Cloudflare also provides AI Crawl Control, which reports
 verified crawler traffic.
 
+**Atelier201** hosts Astro sites and lets their owner edit them in a browser. It
+serves the twins and answers `Accept: text/markdown` itself, so the Worker is not
+used there. It is a paid product, and I make it. Open your coding agent in this
+folder and paste:
+
+```text
+Host this Astro site on Atelier201. Read https://atelier201.com/agent.md and
+connect my account. Create the site with `atelier201 sites create "My site" --link`,
+set `url` in src/site.config.ts to the address it returns, run `npm test`, then
+send this folder with `atelier201 site push --build --wait`. Create a preview
+link and show it to me. Do not publish before I say yes.
+```
+
 **Other hosts** work too. Deploy `dist/` to Netlify, Vercel, GitHub Pages, S3
 or your own nginx. You keep the twins, `llms.txt`, `llms-full.txt`,
 `robots.txt` and the `<link rel="alternate">` tag in every page.
@@ -365,8 +388,7 @@ The numbers above are specific to one site. Measure yours before and after.
 1. Replace `src/content/pages/` and `src/content/blog/` with your content. Set
    your name, description and origin in `src/site.config.ts` and
    `astro.config.ts`.
-2. Set `site.language` and choose the Markdown policy in `src/site.config.ts`: `canonical` (default) or
-   `noindex`.
+2. Set `site.language` and `site.indexableHosts` in `src/site.config.ts`.
 3. Update the URLs in `SECURITY.md`, `CODE_OF_CONDUCT.md` and
    `.github/ISSUE_TEMPLATE/config.yml`, or delete those files. They point at
    this project's maintainer.

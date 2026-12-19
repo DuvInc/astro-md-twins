@@ -64,5 +64,6 @@ test('robots.txt allows the twins and publishes the machine surfaces', options, 
   assert.match(robots, /^Allow: \/$/m);
   assert.doesNotMatch(robots, /Disallow: .*\.md/);
   assert.match(robots, /llms\.txt/);
-  assert.match(robots, /Content-Signal:/);
+  /* Nothing is refused by default, so nothing is declared. */
+  assert.doesNotMatch(robots, /^Content-Signal:/m);
 });

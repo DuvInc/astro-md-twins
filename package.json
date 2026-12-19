@@ -6,7 +6,7 @@
   "description": "An Astro site that serves every page twice: HTML for people, Markdown for machines, at the same URL and without the duplicate-content penalty.",
   "license": "MIT",
   "engines": {
-    "node": ">=22.18.0"
+    "node": ">=22.23.4"
   },
   "scripts": {
     "dev": "astro dev",
@@ -19,11 +19,14 @@
     "test": "npm run build && node --test test/*.test.mjs && npm run check:twins"
   },
   "dependencies": {
-    "astro": "7.4.13"
+    "astro": "^7.4.13"
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
     "typescript": "5.9.3",
-    "wrangler": "4.157.0"
+    "wrangler": "4.174.0"
+  },
+  "overrides": {
+    "ws": "^8.23.0"
   }
 }
