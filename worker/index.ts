@@ -82,6 +82,19 @@ const AI_CRAWLERS =
  */
 
 /**
+ * The same request for another file: its method and its cache headers come along, so a HEAD and a
+ * 304 work. The path is set, not resolved: `//host/page` resolved as a URL would leave the site.
+ */
+function forFile(request: Request, path: string): Request {
+  const url = new URL(request.url);
+  url.pathname = path;
+  return new Request(url, request);
+}
+
+/** A file, or a 304, which must carry the headers of the answer it stands for. */
+const found = (response: Response) => response.ok || response.status === 304;
+
+/**
  * Re-emit a response with the discovery headers attached.
  *
  * A response from the ASSETS binding has immutable headers, so it is rebuilt
@@ -95,8 +108,9 @@ function annotate(
   const headers = new Headers(response.headers);
   /* The site's own origin, never the request's. The HTML canonical and the
      twin's front matter both name `site.url`, so a header built from the
-     request would make a preview host declare itself the original. */
-  const absolute = (path: string) => new URL(path, site.url).href;
+     request would make a preview host declare itself the original. Joined as
+     text: resolving `//host/page` as a URL would name another site. */
+  const absolute = (path: string) => new URL(site.url).origin + path;
 
   headers.append('Link', `<${absolute(LLMS_TXT)}>; rel="llms-txt"`);
   headers.append(
@@ -200,22 +214,22 @@ async function route(request: Request, env: Env): Promise<Response> {
   /* The `.md` URL, which is the path crawlers use. */
   if (path.endsWith('.md')) {
     const response = await env.ASSETS.fetch(request);
-    if (!response.ok) return response;
+    if (!found(response)) return response;
     return annotate(response, { pagePath: pagePathFor(path), asMarkdown: true });
   }
 
   /* The negotiated page URL, which is the path coding agents use. */
   if (prefersMarkdown(request.headers.get('accept'))) {
-    const markdown = await env.ASSETS.fetch(new URL(markdownPathFor(path), url.origin));
+    const markdown = await env.ASSETS.fetch(forFile(request, markdownPathFor(path)));
     /* A page with no twin falls through to HTML rather than answering 404 to
        a request the site can satisfy in the other format. */
-    if (markdown.ok) {
+    if (found(markdown)) {
       return annotate(markdown, { pagePath: path, asMarkdown: true });
     }
   }
 
   const response = await env.ASSETS.fetch(request);
   /* Only a page that exists has a twin to advertise. */
-  if (response.status !== 200) return response;
+  if (!found(response)) return response;
   return annotate(response, { pagePath: path, asMarkdown: false });
 }

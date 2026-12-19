@@ -389,8 +389,7 @@ The numbers above are specific to one site. Measure yours before and after.
 ## Make it yours
 
 1. Replace `src/content/pages/` and `src/content/blog/` with your content. Set
-   your name, description and origin in `src/site.config.ts` and
-   `astro.config.ts`.
+   your name, description and origin in `src/site.config.ts`.
 2. Set `site.language` and `site.indexableHosts` in `src/site.config.ts`.
 3. Update the URLs in `SECURITY.md`, `CODE_OF_CONDUCT.md` and
    `.github/ISSUE_TEMPLATE/config.yml`, or delete those files. They point at

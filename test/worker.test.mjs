@@ -90,3 +90,25 @@ test('only a listed host is indexable, and an empty list closes nothing', async 
   assert.equal(isIndexableHost('x.workers.dev', ['example.com']), false);
   assert.equal(withNoindex(new Response('x')).headers.get('x-robots-tag'), 'noindex, nofollow');
 });
+
+test('a path that starts with // never names another site', async () => {
+  for (const path of ['//evil.example/about', '//evil.example/about.md']) {
+    const response = await get(path, markdown);
+    assert.doesNotMatch(response.headers.get('link') ?? '', /<https?:\/\/evil/);
+  }
+});
+
+test('a HEAD sends no body, and a 304 keeps the headers', async () => {
+  const asked = [];
+  const cached = { ASSETS: { async fetch(request) { asked.push(request); return new Response(null, { status: 304 }); } } };
+  for (const accept of ['text/html', 'text/markdown']) {
+    const request = new Request(`${host}/about`, { method: 'HEAD', headers: { Accept: accept, 'If-None-Match': '"x"' } });
+    const response = await worker.fetch(request, cached);
+    assert.equal(response.status, 304);
+    assert.equal(response.headers.get('vary'), 'Accept');
+  }
+  for (const request of asked) {
+    assert.equal(request.method, 'HEAD');
+    assert.equal(request.headers.get('if-none-match'), '"x"');
+  }
+});

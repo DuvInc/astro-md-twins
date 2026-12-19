@@ -21,7 +21,7 @@ export const site = {
   /** One sentence. Used in <meta>, in llms.txt, and in the agent manifest. */
   description:
     'Markdown twins for Astro sites: every page also served as clean Markdown, for AI crawlers, answer engines and coding agents.',
-  /** The production origin. Also set `site` in astro.config.ts to match. */
+  /** The production origin, no trailing slash. astro.config.ts reads it from here. */
   url: 'https://example.com',
   /** The language of the pages, as a BCP 47 code. Written into every twin's front matter and the page's `<html lang>`. */
   language: 'en',
