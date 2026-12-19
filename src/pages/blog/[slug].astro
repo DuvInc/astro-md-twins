@@ -19,7 +19,7 @@ const dateFormat = new Intl.DateTimeFormat('en', { year: 'numeric', month: 'long
 
 <Base
   path={`/blog/${post.id}`}
-  title={`${post.data.title} · ${site.name}`}
+  title={post.data.title}
   description={post.data.description}
   kind="Article"
   datePublished={post.data.date}

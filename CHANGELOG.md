@@ -22,5 +22,7 @@ Brought up to what runs in production, still generic.
 - **Optional**: JSON-LD with an `encoding` node (`jsonLd` flag, off, no measured
   effect); `recipes/html-twins` for pages with no Markdown source (extra
   dependencies, not wired in).
+- **Blog post titles** no longer end with the site name: Google prints it above
+  the title and usually drops the copy inside it.
 - **README**: `_headers` cannot select `*.md`, the missing-charset accent bug,
   moved/gone, sites with languages.
