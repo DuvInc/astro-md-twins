@@ -35,6 +35,9 @@
  *
  * Copy to `src/integrations/html-twins.ts`, `npm i -D` the packages in the
  * README, and add `htmlTwins()` to `integrations` in astro.config.ts.
+ *
+ * During `npm run dev` nothing is written: `/page.md` is made on request from
+ * the rendered page, by the same rules, so a twin can be read before any build.
  */
 import { existsSync } from 'node:fs';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
@@ -196,6 +199,17 @@ export function convert(html: string, site: string): Converted | undefined {
   };
 }
 
+/** Marks the dev server's own requests, so they reach Astro and not this step again. */
+const DEV_PASS = 'x-markdown-twins-dev';
+
+/** The page a twin address can belong to: `/pricing.md` → `/pricing`, `/fr/index.md` → `/fr/` or `/fr`. */
+function pagesFor(twin: string): string[] {
+  const page = twin.slice(0, -'.md'.length);
+  if (!/(^|\/)index$/.test(page)) return [page];
+  const folder = page.slice(0, -'index'.length) || '/';
+  return [...new Set([folder, folder.replace(/(.)\/$/, '$1')])];
+}
+
 export default function htmlTwins(): AstroIntegration {
   let site = 'https://example.com';
   return {
@@ -203,6 +217,39 @@ export default function htmlTwins(): AstroIntegration {
     hooks: {
       'astro:config:done': ({ config }) => {
         if (config.site) site = config.site;
+      },
+      'astro:server:setup': ({ server, logger }) => {
+        /* `npm run dev` writes no files, so a twin is made on request, by the same rules as the build. */
+        server.middlewares.use(async (req, res, next) => {
+          const pathname = new URL(req.url ?? '/', 'http://dev').pathname;
+          const read = req.method === 'GET' || req.method === 'HEAD';
+          if (!read || !pathname.endsWith('.md') || req.headers[DEV_PASS]) return next();
+          try {
+            const base = server.resolvedUrls?.local[0] ?? server.resolvedUrls?.network[0];
+            if (!base) return next();
+            /* No redirect followed: a page that moved has no twin at this address. */
+            const get = (address: string) =>
+              fetch(new URL(address, base), { headers: { [DEV_PASS]: '1' }, redirect: 'manual' });
+            const send = (type: string, body: string) => {
+              res.setHeader('Content-Type', type);
+              res.end(req.method === 'HEAD' ? undefined : body);
+            };
+            /* A route that writes the twin from its source wins, as in the build. */
+            const routed = await get(pathname);
+            const type = routed.headers.get('content-type') ?? '';
+            if (routed.status === 200 && !type.includes('text/html')) return send(type || 'text/markdown; charset=utf-8', await routed.text());
+            for (const page of pagesFor(pathname)) {
+              const response = await get(page);
+              const result = response.status === 200 ? convert(await response.text(), site) : undefined;
+              /* Only the twin this page advertises for itself. */
+              if (!result?.twinHref || new URL(result.twinHref, site).pathname !== pathname) continue;
+              return send('text/markdown; charset=utf-8', result.markdown);
+            }
+          } catch (error) {
+            logger.warn(`No Markdown twin for ${pathname}: ${(error as Error).message}`);
+          }
+          next();
+        });
       },
       'astro:build:done': async ({ dir, logger }) => {
         const root = fileURLToPath(dir);
