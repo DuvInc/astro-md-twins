@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- **html-twins recipe**: `npm run dev` answers `/page.md` too, converted on
+  request. Before, a converted twin existed only after a build, so it was a 404
+  locally.
 - **Astro 7.5.2** in the lockfile. `package.json` accepts 7.4.13 and later 7.x.
   Node 22.23.4 or newer, as Astro asks.
 - **robots.txt**: `Content-Signal` only when a use is refused. All `yes` changed

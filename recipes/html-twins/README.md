@@ -53,6 +53,10 @@ and skips a twin a route has already built. The head and the build read the same
 predicate, so they cannot disagree. A page that advertises another page's twin
 (a fallback) writes nothing.
 
+During `npm run dev` nothing is written. `/pricing.md` is made on request from
+the rendered `/pricing`, by the same rules, and a route that builds the twin
+from its source still answers first.
+
 ## What it drops
 
 Scripts, styles, `noscript`, `template`, inline SVG, canvas, iframes, media,
